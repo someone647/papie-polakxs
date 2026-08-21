@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Symulator Pielgrzymki 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            100% { transform: translate(-1px, -2px) rotate(-1deg); }
+        }
+        @keyframes shake-strong {
+            0% { transform: translate(2px, 3px) rotate(-1deg) scale(1.005); }
+            25% { transform: translate(-3px, 1px) rotate(1deg) scale(1); }
+            50% { transform: translate(3px, -2px) rotate(-1.5deg) scale(1.01); }
+            75% { transform: translate(-2px, 2px) rotate(1.5deg) scale(1); }
+            100% { transform: translate(2px, -3px) rotate(-1deg) scale(1.005); }
+        }
+        @keyframes shake-mega {
+            0% { transform: translate(6px, 8px) rotate(-2.5deg) scale(1.02); }
+            15% { transform: translate(-9px, 4px) rotate(2.5deg) scale(1.01); }
+            30% { transform: translate(8px, -7px) rotate(-3deg) scale(1.03); }
+            45% { transform: translate(-6px, 6px) rotate(3deg) scale(1); }
+            60% { transform: translate(9px, -4px) rotate(-2deg) scale(1.02); }
+            75% { transform: translate(-8px, -8px) rotate(2deg) scale(1.01); }
+            90% { transform: translate(5px, 7px) rotate(-3deg) scale(1.03); }
+            100% { transform: translate(6px, 8px) rotate(-2.5deg) scale(1.02); }
+        }
+        @keyframes shake-godmode {
+            0% { transform: translate(12px, 14px) rotate(-4deg) scale(1.04); }
+            12% { transform: translate(-16px, 8px) rotate(4deg) scale(1.02); }
+            25% { transform: translate(15px, -13px) rotate(-5deg) scale(1.06); }
+            37% { transform: translate(-11px, 12px) rotate(5deg) scale(1.01); }
+            50% { transform: translate(17px, -9px) rotate(-3deg) scale(1.05); }
+            62% { transform: translate(-15px, -15px) rotate(3deg) scale(1.02); }
+            75% { transform: translate(10px, 13px) rotate(-5deg) scale(1.06); }
+            87% { transform: translate(-13px, -10px) rotate(4deg) scale(1.03); }
+            100% { transform: translate(12px, 14px) rotate(-4deg) scale(1.04); }
+        }
+        @keyframes rainbow-bg {
+            0% { filter: hue-rotate(0deg) contrast(200%) saturate(220%) brightness(1.15); }
+            100% { filter: hue-rotate(360deg) contrast(200%) saturate(220%) brightness(1.15); }
+        }
+        @keyframes flash-bg {
+            0%, 100% { background-color: rgba(255, 0, 0, 0); }
+            50% { background-color: rgba(255, 60, 0, 0.25); }
+        }
+        @keyframes flash-bg-god {
+            0%, 100% { background-color: rgba(255, 0, 220, 0); }
+            50% { background-color: rgba(255, 0, 220, 0.35); }
+        }
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0.9; }
+        }
+        @keyframes toast-in-out {
+            0% { transform: translate(-50%, -30px) scale(0.7); opacity: 0; }
+            15% { transform: translate(-50%, 0) scale(1.1); opacity: 1; }
+            25% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            85% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -20px) scale(0.9); opacity: 0; }
+        }
+        .bass-boosted {
+            animation: shake 0.1s infinite;
+            filter: hue-rotate(90deg) contrast(150%);
+        }
+        .shake-strong {
+            animation: shake-strong 0.18s infinite;
+            filter: hue-rotate(60deg) contrast(140%) saturate(140%);
+        }
+        .shake-mega {
+            animation: shake-mega 0.09s infinite;
+            filter: hue-rotate(140deg) contrast(180%) saturate(180%) brightness(1.1);
+        }
+        .shake-godmode {
+            animation: shake-godmode 0.06s infinite, rainbow-bg 1.2s linear infinite;
+        }
+        #flash-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 45;
+        }
+        .flash-active {
+            animation: flash-bg 0.3s infinite;
+        }
+        .flash-god {
+            animation: flash-bg-god 0.15s infinite;
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -5vh;
+            font-size: 1.6rem;
+            pointer-events: none;
+            z-index: 46;
+            animation: fall linear forwards;
+        }
+        @keyframes smoke-rise {
+            0% { transform: translateY(0) scale(0.6); opacity: 0.75; }
+            100% { transform: translateY(-90vh) scale(2.4); opacity: 0; }
+        }
+        .smoke-piece {
+            position: fixed;
+            bottom: -5vh;
+            width: 3rem;
+            height: 3rem;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 70%);
+            filter: blur(4px);
+            pointer-events: none;
+            z-index: 44;
+            animation: smoke-rise linear forwards;
+        }
+        @keyframes golden-pulse {
+            0%, 100% { box-shadow: 0 0 12px 2px rgba(250, 204, 21, 0.4); }
+            50% { box-shadow: 0 0 32px 10px rgba(250, 204, 21, 0.85); }
+        }
+        .golden-aura {
+            animation: golden-pulse 1.4s ease-in-out infinite;
+        }
+        #latin-subtitle {
+            font-size: 0.65rem;
+            letter-spacing: 0.05em;
+            font-style: italic;
+            color: #fde68a;
+            text-align: right;
+            margin-top: 1px;
+        }
+        #tier-toast {
+            position: fixed;
+            top: 5.5rem;
+            left: 50%;
+            z-index: 47;
+            pointer-events: none;
+            font-weight: 900;
+            font-size: 1.4rem;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+            white-space: nowrap;
+        }
+        .toast-play {
+            animation: toast-in-out 1.8s ease forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white font-sans transition-all duration-300 min-h-screen flex flex-col justify-between" id="game-body">
+    <div id="flash-overlay"></div>
+    <div id="confetti-container"></div>
+    <div id="tier-toast"></div>
+    <div id="start-overlay" class="fixed inset-0 bg-gray-950 flex flex-col justify-center items-center z-50 p-6 text-center">
+        <h1 class="text-4xl font-black text-yellow-400 mb-2 tracking-wider">🇻🇦⛪ PAPA SIMULATOR ⛪🇻🇦</h1>
+        <p class="text-yellow-200/70 text-sm italic mb-2">Habemus Ludum</p>
+        <p class="text-gray-400 mb-8 max-w-md">Przygotuj się na najbardziej odjechaną pielgrzymkę. Gra generuje kultowy soundtrack bezpośrednio w przeglądarce!</p>
+        <button onclick="initGame()" class="bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black font-black text-xl px-8 py-4 rounded-2xl shadow-2xl cursor-pointer transform hover:scale-105 active:scale-95 transition-all">
+            ODPAL BARKĘ I ZACZNIJ GRĘ ⛵
+        </button>
+    </div>
+    <header class="bg-gray-800 p-4 shadow-md sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold text-yellow-400 tracking-wider">🇻🇦 PAPA SIMULATOR ✝️</h1>
+            <div class="w-1/2 bg-gray-700 rounded-full h-6 relative overflow-hidden border-2 border-yellow-500 shadow-inner">
+                <div id="odlot-bar" class="bg-gradient-to-r from-yellow-500 via-orange-500 to-red-600 h-full transition-all duration-300" style="width: 20%;"></div>
+                <span class="absolute inset-0 flex items-center justify-center text-xs font-black uppercase text-white shadow-sm" id="odlot-text">Odlot: 20%</span>
+            </div>
+        </div>
+    </header>
+    <main class="max-w-3xl mx-auto p-6 flex-grow flex flex-col justify-center w-full">
+        <div id="scenario-card" class="bg-gray-800 p-8 rounded-2xl shadow-2xl border-2 border-yellow-600/60 relative overflow-hidden">
+            <div class="absolute top-2 right-4 flex flex-col items-end space-y-0.5 text-xs text-gray-400">
+                <div class="flex items-center space-x-2">
+                    <span class="inline-block w-2 h-2 bg-green-500 rounded-full animate-ping"></span>
+                    <span>Muzyka: <strong class="text-yellow-400">Barka Organ-Remix ⛪</strong></span>
+                    <span id="tempo-badge" class="bg-yellow-600 text-black px-1.5 py-0.5 rounded font-bold">1.0x SPEED</span>
+                    <button onclick="toggleMute()" id="mute-btn" class="bg-gray-700 hover:bg-gray-600 px-2 py-0.5 rounded font-bold text-white">🔊</button>
+                </div>
+                <div id="latin-subtitle">Pax Vobiscum</div>
+            </div>
+            <div id="scenario-box" class="mb-8">
+                <h2 id="stage-title" class="text-2xl font-black text-yellow-400 mb-4 uppercase border-b border-gray-700 pb-2">Etap 1: Okno przy Franciszkańskiej 3</h2>
+                <p id="stage-text" class="text-lg leading-relaxed text-gray-300">Ładowanie scenariusza...</p>
+            </div>
+            <div id="action-box" class="space-y-4"></div>
+        </div>
+    </main>
+    <footer class="bg-gray-900 text-center py-4 border-t border-gray-800 text-gray-500 text-xs">
+        Stworzone przez dwóch Wizjonerów Historii &copy; 2026. Graj odpowiedzialnie.
+    </footer>
+    <script>
+        let odlot = 20;
+        let currentStage = "start";
+        let audioCtx = null;
+        let speedMultiplier = 1.0;
+        let isBassBoosted = false;
+        let isMuted = false;
+        let masterGain = null;
+        let reverbNode = null;
+        let noteTimeoutId = null;
+
+        // Melodia "Barki" - każda nuta niesie też trójdźwięk (akord), żeby brzmiało jak organy piszczałkowe / chórek
+        const barkaNotes = [
+            { f: 293.66, d: 1 }, { f: 349.23, d: 1 }, { f: 440.00, d: 2 },
+            { f: 392.00, d: 1 }, { f: 349.23, d: 1 }, { f: 293.66, d: 2 },
+            { f: 349.23, d: 1 }, { f: 392.00, d: 1 }, { f: 349.23, d: 1 }, { f: 293.66, d: 1 }, { f: 261.63, d: 2 },
+            { f: 293.66, d: 1 }, { f: 349.23, d: 1 }, { f: 440.00, d: 2 },
+            { f: 493.88, d: 1 }, { f: 440.00, d: 1 }, { f: 392.00, d: 2 },
+            { f: 440.00, d: 1 }, { f: 392.00, d: 1 }, { f: 349.23, d: 1 }, { f: 329.63, d: 1 }, { f: 293.66, d: 3 },
+            { f: 440.00, d: 1.5 }, { f: 440.00, d: 0.5 }, { f: 440.00, d: 1 }, { f: 392.00, d: 1 }, { f: 440.00, d: 2 },
+            { f: 349.23, d: 1 }, { f: 392.00, d: 1 }, { f: 440.00, d: 1 }, { f: 349.23, d: 1 }, { f: 293.66, d: 2 },
+            { f: 349.23, d: 1 }, { f: 392.00, d: 1 }, { f: 349.23, d: 1 }, { f: 293.66, d: 1 }, { f: 261.63, d: 2 },
+            { f: 293.66, d: 1 }, { f: 349.23, d: 1 }, { f: 392.00, d: 2 },
+            { f: 440.00, d: 1.5 }, { f: 440.00, d: 0.5 }, { f: 440.00, d: 1 }, { f: 392.00, d: 1 }, { f: 440.00, d: 2 },
+            { f: 349.23, d: 1 }, { f: 392.00, d: 1 }, { f: 440.00, d: 1 }, { f: 349.23, d: 1 }, { f: 293.66, d: 2 },
+            { f: 440.00, d: 1 }, { f: 392.00, d: 1 }, { f: 349.23, d: 1 }, { f: 329.63, d: 1 }, { f: 293.66, d: 4 }
+        ];
+        let noteIndex = 0;
+
+        // Prosty impulse response do pogłosu "kościelnej nawy"
+        function buildReverbImpulse(ctx, seconds, decay) {
+            const rate = ctx.sampleRate;
+            const length = rate * seconds;
+            const impulse = ctx.createBuffer(2, length, rate);
+            for (let ch = 0; ch < 2; ch++) {
+                const data = impulse.getChannelData(ch);
+                for (let i = 0; i < length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                }
+            }
+            return impulse;
+        }
+
+        function setupAudioGraph() {
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = isMuted ? 0 : 1;
+
+            reverbNode = audioCtx.createConvolver();
+            reverbNode.buffer = buildReverbImpulse(audioCtx, 3.2, 2.5);
+            const reverbGain = audioCtx.createGain();
+            reverbGain.gain.value = 0.55; // sporo "kościelnej nawy"
+
+            const dryGain = audioCtx.createGain();
+            dryGain.gain.value = 0.8;
+
+            masterGain.connect(dryGain);
+            dryGain.connect(audioCtx.destination);
+            masterGain.connect(reverbNode);
+            reverbNode.connect(reverbGain);
+            reverbGain.connect(audioCtx.destination);
+        }
+
+        // Gra pojedynczą "piszczałkę" organową: kilka drawbarów harmonicznych + wolny attack jak w prawdziwych organach
+        function playOrganPipe(freq, durationSec, volume, delaySec = 0) {
+            const startTime = audioCtx.currentTime + delaySec;
+            const harmonics = isBassBoosted
+                ? [1, 2, 3, 4, 5]          // "pełna moc organów" przy wysokim odlocie
+                : [1, 2, 3];
+            const harmonicGains = [1, 0.5, 0.35, 0.2, 0.15];
+
+            harmonics.forEach((mult, idx) => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq * mult, startTime);
+
+                const g = audioCtx.createGain();
+                const peak = volume * harmonicGains[idx];
+                g.gain.setValueAtTime(0, startTime);
+                g.gain.linearRampToValueAtTime(peak, startTime + 0.08); // wolny, "organowy" attack
+                g.gain.setValueAtTime(peak, startTime + durationSec * 0.7);
+                g.gain.exponentialRampToValueAtTime(0.001, startTime + durationSec);
+
+                osc.connect(g);
+                g.connect(masterGain);
+                osc.start(startTime);
+                osc.stop(startTime + durationSec + 0.05);
+            });
+        }
+
+        function playNextNote() {
+            if (!audioCtx) return;
+            const note = barkaNotes[noteIndex];
+            const baseDuration = 420;
+            const duration = (note.d * baseDuration) / speedMultiplier;
+            const durationSec = duration / 1000;
+
+            // Główny głos ("melodia" chóru)
+            playOrganPipe(note.f, durationSec * 1.1, 0.12);
+            // Kwinta niżej i tercja/oktawa niżej - budują akord jak w organach kościelnych
+            playOrganPipe(note.f * (2 / 3), durationSec * 1.1, 0.07);
+            playOrganPipe(note.f / 2, durationSec * 1.1, 0.09);
+
+            if (isBassBoosted) {
+                // "Pedał 32-stopowy" przy maksymalnym odlocie - organy na pełnej mocy
+                playOrganPipe(note.f / 4, durationSec * 1.2, 0.14);
+            }
+
+            noteIndex = (noteIndex + 1) % barkaNotes.length;
+            noteTimeoutId = setTimeout(playNextNote, duration);
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById("mute-btn");
+            if (masterGain) masterGain.gain.setTargetAtTime(isMuted ? 0 : 1, audioCtx.currentTime, 0.05);
+            btn.innerText = isMuted ? "🔇" : "🔊";
+        }
+
+        function initGame() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            setupAudioGraph();
+            document.getElementById("start-overlay").style.display = "none";
+            playNextNote();
+            updateUI();
+        }
+        const stages = {
+            start: {
+                title: "Etap 1: Okno przy Franciszkańskiej 3",
+                text: "Tłum pod oknem w Krakowie skanduje Twoje imię. Kardynał Dziwisz dyskretnie chrząka, podsuwając oficjalny dokument z nudną homilią. Co robisz przez mikrofon?",
+                choices: [
+                    { text: "Przeczytaj oficjalne, spokojne powitanie z kartki.", odlotDelta: -15, next: "nudny_koniec", btnClass: "bg-gray-700 hover:bg-gray-600" },
+                    { text: "Krzyknij do mikrofonu: 'Dobry wieczór! Czy jest tu jakiś cwaniak?!'", odlotDelta: 25, next: "qte_kremowki", btnClass: "bg-yellow-600 hover:bg-yellow-500 text-black font-bold" },
+                    { text: "Przez pełne dwie minuty idealnie naśladuj ustami dźwięk traktora Ursus.", odlotDelta: 45, next: "boss_dziwisz", btnClass: "bg-purple-600 hover:bg-purple-500 font-bold" }
+                ]
+            },
+            qte_kremowki: {
+                title: "Etap 2: Wojna na Wadowickie Kremówki",
+                text: "Tłum oszalał z zachwytu! Muzyka wchodzi w mocniejszy bit. Agenci BOR próbują odciągnąć Cię od barierki dla Twojego bezpieczeństwa. Jak reagujesz?",
+                choices: [
+                    { text: "Ciskaj darmowymi kremówkami prosto w obiektyw głównej kamery telewizyjnej!", odlotDelta: 20, next: "wyscigi", btnClass: "bg-orange-600 hover:bg-orange-500" },
+                    { text: "Zrób potężny, obrotowy 'papieski bączek' w sukni, myląc pościg agentów.", odlotDelta: 15, next: "helikopter_ucieczka", btnClass: "bg-blue-600 hover:bg-blue-500" }
+                ]
+            },
+            boss_dziwisz: {
+                title: "Etap 2: Starcie z Kardynałem",
+                text: "Twój sekretarz z przerażeniem łapie za klamkę okna, żeby natychmiast zamknąć to widowisko i uratować powagę instytucji! Barka przyspiesza!",
+                choices: [
+                    { text: "Zablokuj drzwi i ogłoś przez nagłośnienie, że od dzisiaj weekend w Polsce trwa od wtorku!", odlotDelta: 30, next: "dach_kaplicy", btnClass: "bg-red-600 hover:bg-red-500" },
+                    { text: "Oddaj mikrofon i skruszony odejdź zjeść grzecznie kolację.", odlotDelta: -40, next: "nudny_koniec", btnClass: "bg-gray-700 hover:bg-gray-600" }
+                ]
+            },
+            dach_kaplicy: {
+                title: "Etap 3: Ucieczka Przez Dach Kaplicy",
+                text: "Wyskakujesz przez okno na spadzisty dach kaplicy w samej piusce. Kardynał goni Cię z brewiarzem w ręku, wołając o rozsądek. W dole czeka zaparkowane Papamobile.",
+                choices: [
+                    { text: "Zjedź po dachówkach prosto do kabiny Papamobile jak z filmu akcji.", odlotDelta: 20, next: "wyscigi", btnClass: "bg-purple-600 hover:bg-purple-500" },
+                    { text: "Przesiądź się na czekający na dachu śmigłowiec ochrony.", odlotDelta: 25, next: "helikopter_ucieczka", btnClass: "bg-blue-600 hover:bg-blue-500" }
+                ]
+            },
+            helikopter_ucieczka: {
+                title: "Etap 3: Śmigłowcowy Pościg Nad Krakowem",
+                text: "Śmigasz nad Rynkiem Głównym, wychylając się z otwartych drzwi śmigłowca i błogosławiąc turystów jedzących obiad na Sukiennicach. Pilot krzyczy, że kończy się paliwo.",
+                choices: [
+                    { text: "Wykonaj efektowną beczkę nad Wawelem na pożegnanie smoka.", odlotDelta: 20, next: "korek_uliczny", btnClass: "bg-pink-600 hover:bg-pink-500" },
+                    { text: "Ląduj awaryjnie wprost na scenie koncertu disco polo pod miastem.", odlotDelta: 15, next: "poziom_1", btnClass: "bg-yellow-600 hover:bg-yellow-500 text-black font-bold" }
+                ]
+            },
+            wyscigi: {
+                title: "Etap 3: Rajd Warszawski",
+                text: "Uciekłeś z Krakowa! Siedzisz za kółkiem stuningowanego Papamobile na gąsienicach. Jedziesz prosto na Warszawę. Co robisz na autostradzie?",
+                choices: [
+                    { text: "Włącz dopalacz nitro zrobiony z oparów kadzidła i wyprzedź wszystkich bokiem.", odlotDelta: 25, next: "korek_uliczny", btnClass: "bg-pink-600 hover:bg-pink-500" },
+                    { text: "Zatrzymaj się pod losową cukiernią i zamów 2137 kremówek na wynos dla pasażerów.", odlotDelta: -10, next: "stacja_benzynowa", btnClass: "bg-yellow-600 hover:bg-yellow-500 text-black font-bold" }
+                ]
+            },
+            korek_uliczny: {
+                title: "Etap 4: Korek na Trasie Katowickiej",
+                text: "Utknąłeś w gigantycznym korku. Kierowcy rozpoznają Cię i zaczynają trąbić klaksonami do rytmu Barki. Cały korek zamienia się w spontaniczny koncert.",
+                choices: [
+                    { text: "Wyjdź na dach Papamobile i dyryguj klaksonami całej autostrady.", odlotDelta: 25, next: "poziom_1", btnClass: "bg-red-600 hover:bg-red-500" },
+                    { text: "Rozdaj różańce wszystkim kierowcom przez okno, jadąc poboczem.", odlotDelta: 10, next: "poziom_1", btnClass: "bg-gray-700 hover:bg-gray-600" }
+                ]
+            },
+            stacja_benzynowa: {
+                title: "Etap 4: Przystanek na Stacji Benzynowej",
+                text: "Cała kolumna zatrzymuje się na Orlenie. Pracownik stacji, nie wierząc własnym oczom, proponuje Ci hot-doga z rożna i kawę z automatu.",
+                choices: [
+                    { text: "Zjedz hot-doga w trzy kęsy i ogłoś go 'oficjalną przekąską pielgrzyma'.", odlotDelta: 20, next: "poziom_1", btnClass: "bg-orange-600 hover:bg-orange-500" },
+                    { text: "Kup wszystkie kremówki ze stacji i rozdaj je kolejce przy kasie.", odlotDelta: 5, next: "poziom_1", btnClass: "bg-yellow-600 hover:bg-yellow-500 text-black font-bold" }
+                ]
+            },
+            final: {
+                title: "Finał: Absolutny Odlot osiągnięty!",
+                text: "Dotarłeś do celu po 100 poziomach szaleństwa! Twoja odklejka osiągnęła status legendy internetu. Barka ryczy z organów tak mocno, że trzęsie się cały kraj. Stworzyliście z kolegą absolutny klasyk gier!",
+                choices: [
+                    { text: "Zagraj jeszcze raz od nowa!", odlotDelta: -100, next: "start", btnClass: "bg-green-600 hover:bg-green-500 w-full" }
+                ]
+            },
+            nudny_koniec: {
+                title: "Koniec Gry: Nuda i Przegrana",
+                text: "Pasek odlotu spadł do zera. Pielgrzymka była tak oficjalna i sztywna, że wszyscy zgromadzeni zasnęli, a muzyka drastycznie zwolniła.",
+                choices: [
+                    { text: "Spróbuj ponownie wywołać maksymalną odklejkę!", odlotDelta: 50, next: "start", btnClass: "bg-red-600 hover:bg-red-500 w-full" }
+                ]
+            }
+        };
+
+        // === 100 dodatkowych poziomów wyboru odpowiedzi (generowane proceduralnie) ===
+        (function generateExtraLevels() {
+            const lokacje = [
+                "na Plantach w Krakowie", "pod Pałacem Kultury w Warszawie", "na molo w Sopocie",
+                "w kolejce po oscypki w Zakopanem", "na Starówce w Gdańsku", "pod Halą Stulecia we Wrocławiu",
+                "na Jasnej Górze w Częstochowie", "w strefie kibica na Stadionie Narodowym",
+                "na targu w Poznaniu", "przy fontannie w Łodzi", "na promenadzie w Świnoujściu",
+                "przy barze mlecznym pod trasą", "na stacji Orlen pod Kielcami", "na wiecu w Rzeszowie",
+                "przy pomniku w Katowicach", "na deptaku w Zielonej Górze", "w schronisku górskim w Bieszczadach",
+                "na moście w Toruniu", "przy studni w Lublinie", "na dworcu w Białymstoku"
+            ];
+            const wydarzenia = [
+                "Tłum zaczyna śpiewać Barkę tak głośno, że drży ziemia.",
+                "Lokalny wójt wyciąga mikrofon i prosi o krótkie przemówienie.",
+                "Dzieci z pobliskiej szkoły wręczają Ci własnoręcznie zrobiony transparent.",
+                "Ktoś z tłumu rzuca w Twoją stronę różaniec z prośbą o autograf.",
+                "Ekipa telewizyjna ustawia kamery, licząc na kolejny wiralowy moment.",
+                "Grupa motocyklistów eskortujących kolumnę zaczyna trąbić w rytm.",
+                "Babcia z pierwszego rzędu wciska Ci w ręce słoik ogórków kiszonych.",
+                "Straż pożarna ustawia armatkę wodną 'na wszelki wypadek'.",
+                "Lokalna orkiestra dęta zaczyna improwizować własną wersję Barki.",
+                "Sprzedawca oscypków oferuje dożywotni zapas w zamian za błogosławieństwo kramu.",
+                "Grupa turystów robi zdjęcia, myśląc że trafiła na lokalny festiwal.",
+                "Ktoś puszcza z głośników disco polo w tle Twojego przemówienia.",
+                "Miejscowy ksiądz proboszcz dyskretnie sugeruje, żeby 'moment zwolnić'.",
+                "Drony z lokalnej telewizji krążą nad tłumem, filmując z góry.",
+                "Grupa harcerzy formuje szpaler i salutuje na Twoje przejście.",
+                "Sąsiedzi wychodzą na balkony z transparentami i kadzidłem.",
+                "Lokalna gazeta szykuje już nagłówek na jutrzejszą okładkę.",
+                "Ktoś podaje mikrofon i pyta wprost: 'Zaśpiewasz z nami?'",
+                "Właściciel baru non stop oferuje darmową kawę 'dla ekipy'.",
+                "Grupa seniorów zaczyna klaskać do rytmu, nie mając pojęcia dlaczego."
+            ];
+            const wyboryOdlotowe = [
+                "Poprowadź cały tłum w spontanicznym flash mobie do Barki.",
+                "Chwyć mikrofon i zaimprowizuj rymowany freestyle o pielgrzymce.",
+                "Wskocz na dach najbliższego auta i pomachaj jak z trybuny.",
+                "Rozdaj wszystkim dookoła kremówki prosto z bagażnika.",
+                "Zorganizuj natychmiastowy konkurs tańca na środku placu.",
+                "Zacznij dyrygować orkiestrą dętą własnoręcznie zerwaną gałązką.",
+                "Poproś DJ-a o remix Barki i zatańcz pierwszy krok.",
+                "Wygłoś przemówienie wyłącznie w formie rymowanych zagadek.",
+                "Zorganizuj natychmiastowy wyścig wózków sklepowych z tłumem.",
+                "Ogłoś, że od teraz każdy dostaje dzień wolny na cześć wydarzenia.",
+                "Wskocz na scenę i poprowadź improwizowany koncert a cappella.",
+                "Zbierz ochotników do żywego łańcucha śpiewającego Barkę.",
+                "Poproś strażaków o odpalenie armatki wodnej jak fontanny na powitanie.",
+                "Zorganizuj wspólne selfie z całym tłumem naraz.",
+                "Poprowadź konwój prosto przez rynek z otwartym dachem.",
+                "Zaproponuj motocyklistom wspólną paradę hukiem silników.",
+                "Wygłoś improwizowaną laurkę dla wszystkich babć w promieniu kilometra.",
+                "Zorganizuj pokaz sztucznych ogni z lokalnym sklepikiem.",
+                "Poprowadź tłum w marszu przez cały rynek, śpiewając na cały głos.",
+                "Poproś o mikrofon i zaimprowizuj krótki, energiczny koncert."
+            ];
+            const wyboryStonowane = [
+                "Podziękuj grzecznie i poproś o chwilę ciszy na modlitwę.",
+                "Usiądź na chwilę i odpocznij, machając jedynie ręką do tłumu.",
+                "Poproś organizatorów o trzymanie się ustalonego harmonogramu.",
+                "Odpowiedz spokojnym, krótkim błogosławieństwem i idź dalej.",
+                "Grzecznie odmów mikrofonu i przekaż go lokalnemu księdzu.",
+                "Poproś o szklankę wody i chwilę na złapanie oddechu.",
+                "Skinij głową, uśmiechnij się i przejdź dalej bez zatrzymywania się.",
+                "Podziękuj za prezenty i delikatnie poproś o rozejście się do domów.",
+                "Zaproponuj krótką, cichą modlitwę zamiast dalszych atrakcji.",
+                "Poproś ochronę o uspokojenie tłumu i kontynuuj trasę bez zwłoki.",
+                "Podpisz tylko kilka autografów i grzecznie ruszaj dalej.",
+                "Poproś orkiestrę o ciszej i skromniejszy repertuar.",
+                "Zachowaj powagę chwili i ogranicz się do skinienia głową.",
+                "Poproś kierowcę, żeby jechał wolniej, bez dodatkowych atrakcji.",
+                "Odpowiedz uprzejmie na pytania dziennikarzy i idź dalej trasą.",
+                "Zjedz spokojnie jedną kremówkę i podziękuj za gościnność.",
+                "Poproś, by drony trzymały bezpieczny dystans nad tłumem.",
+                "Podziękuj harcerzom i poproś o utworzenie spokojnego przejścia.",
+                "Zaproponuj krótką przerwę na kawę zamiast dalszych emocji.",
+                "Uśmiechnij się do kamer i przejdź dalej bez komentarza."
+            ];
+
+            for (let i = 1; i <= 100; i++) {
+                const lok = lokacje[(i * 3) % lokacje.length];
+                const wyd = wydarzenia[(i * 7) % wydarzenia.length];
+                const wybA = wyboryOdlotowe[(i * 5) % wyboryOdlotowe.length];
+                const wybB = wyboryStonowane[(i * 11) % wyboryStonowane.length];
+                // Im wyższy poziom, tym mocniejsze skoki odlotu w górę - gra nabiera tempa razem z muzyką
+                const deltaA = 6 + Math.round((i / 100) * 24) + (i % 5);
+                const deltaB = -14 + Math.round((i / 100) * 8) - (i % 4);
+                const nextKey = i === 100 ? "final" : ("poziom_" + (i + 1));
+
+                stages["poziom_" + i] = {
+                    title: `Poziom ${i}/100: Przystanek ${lok}`,
+                    text: `${wyd} Odlot na poziomie ${i} z setki. Co robisz?`,
+                    choices: [
+                        { text: wybA, odlotDelta: deltaA, next: nextKey, btnClass: "bg-pink-600 hover:bg-pink-500" },
+                        { text: wybB, odlotDelta: deltaB, next: nextKey, btnClass: "bg-gray-700 hover:bg-gray-600" }
+                    ]
+                };
+            }
+        })();
+        function updateUI() {
+            if (odlot < 0) odlot = 0;
+            if (odlot > 100) odlot = 100;
+            const bar = document.getElementById("odlot-bar");
+            const text = document.getElementById("odlot-text");
+            const body = document.getElementById("game-body");
+            const badge = document.getElementById("tempo-badge");
+            bar.style.width = odlot + "%";
+            text.innerText = "ODLOT: " + odlot + "%";
+            // 100 poziomów tempa (co 1% odlotu) - krzywa wykładnicza, mocno podkręcona:
+            // muzyka pędzi na full już od połowy paska, a przy 100% leci absolutnie na maksa
+            const maxMult = 22;        // maksymalne przyspieszenie przy 100% odlotu - "na fula"
+            const curvePower = 1.3;    // niżej = szybszy rozpęd już od początku paska
+            const levelIndex = Math.min(99, Math.floor(odlot)); // poziom 0-99
+            const t = levelIndex / 99;
+            const currentMult = 1 + (maxMult - 1) * Math.pow(t, curvePower);
+
+            // Pasma opisowe/kolorystyczne + efekty wizualne (tylko do etykiety, koloru i FX; prędkość liczy powyższa krzywa)
+            const phraseBands = [
+                { min: 0,  label: "SPOKOJNIE",          latin: "Pax Vobiscum",              cls: "bg-yellow-600 text-black", fx: "none"   },
+                { min: 10, label: "ROZGRZEWKA",          latin: "Gloria In Excelsis",         cls: "bg-yellow-500 text-black", fx: "none"   },
+                { min: 20, label: "PRZYSPIESZA",         latin: "Alleluja!",                  cls: "bg-yellow-400 text-black", fx: "none"   },
+                { min: 30, label: "NABIERA TEMPA",       latin: "Sursum Corda",               cls: "bg-amber-500 text-black",  fx: "none"   },
+                { min: 40, label: "MOCNIEJ",             latin: "Deo Gratias",                cls: "bg-orange-500 text-black", fx: "mild"   },
+                { min: 50, label: "CORAZ ŻWAWIEJ",       latin: "Exsultate Iubilate",         cls: "bg-orange-600 text-white", fx: "mild"   },
+                { min: 60, label: "ROZKRĘCA SIĘ",        latin: "Ite, Missa Est (Za Chwilę)", cls: "bg-orange-700 text-white", fx: "strong" },
+                { min: 70, label: "PEŁNA MOC ORGANÓW",   latin: "Vox Populi, Vox Dei",        cls: "bg-red-600 text-white animate-pulse", fx: "strong" },
+                { min: 80, label: "GORĄCZKA ODLOTU",     latin: "Habemus Odlotum!",           cls: "bg-red-700 text-white animate-pulse", fx: "mega" },
+                { min: 90, label: "NA GRANICY NIEBA",    latin: "Ad Maiora!",                 cls: "bg-red-800 text-white animate-pulse", fx: "mega" },
+                { min: 97, label: "ORGANY W OGNIU 🔥",   latin: "Extra Barka Nulla Salus",    cls: "bg-purple-700 text-white animate-pulse", fx: "mega" },
+                { min: 100, label: "GODMODE ⛪💥",        latin: "Urbi Et Orbi Maximus!",      cls: "bg-fuchsia-600 text-white animate-pulse", fx: "godmode" }
+            ];
+            let band = phraseBands[0];
+            for (const b of phraseBands) {
+                if (odlot >= b.min) band = b;
+            }
+            let tier = { mult: currentMult, label: `${currentMult.toFixed(2)}x ${band.label}`, cls: band.cls, fx: band.fx, latin: band.latin };
+            speedMultiplier = tier.mult;
+            isBassBoosted = tier.fx !== "none";
+            badge.innerText = tier.label;
+            badge.className = `${tier.cls} px-1.5 py-0.5 rounded font-bold`;
+            document.getElementById("latin-subtitle").innerText = tier.latin;
+
+            // Efekty wizualne: strona lata mocniej w miarę wzrostu odlotu
+            body.classList.remove("bass-boosted", "shake-strong", "shake-mega", "shake-godmode");
+            const flashOverlay = document.getElementById("flash-overlay");
+            flashOverlay.classList.remove("flash-active", "flash-god");
+            const scenarioCard = document.getElementById("scenario-card");
+            scenarioCard.classList.toggle("golden-aura", odlot >= 40);
+            if (tier.fx === "mild") {
+                body.classList.add("bass-boosted");
+            } else if (tier.fx === "strong") {
+                body.classList.add("shake-strong");
+            } else if (tier.fx === "mega") {
+                body.classList.add("shake-mega");
+                flashOverlay.classList.add("flash-active");
+            } else if (tier.fx === "godmode") {
+                body.classList.add("shake-godmode");
+                flashOverlay.classList.add("flash-god");
+            }
+            manageConfettiRain(odlot);
+            manageSmokeRain(odlot);
+
+            // Toast przy przejściu na wyższe pasmo odlotu
+            if (band.label !== lastBandLabel) {
+                showTierToast(band.latin, tier.cls);
+                lastBandLabel = band.label;
+            }
+
+            const stage = stages[currentStage];
+            document.getElementById("stage-title").innerText = stage.title;
+            document.getElementById("stage-text").innerText = stage.text;
+            const actionBox = document.getElementById("action-box");
+            actionBox.innerHTML = "";
+            stage.choices.forEach(choice => {
+                const btn = document.createElement("button");
+                btn.className = `w-full text-left p-4 rounded-xl transition-all transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer shadow-md ${choice.btnClass}`;
+                btn.innerText = choice.text;
+                btn.onclick = () => {
+                    playChoiceStab(choice.odlotDelta > 0);
+                    if (choice.odlotDelta > 0) spawnConfettiBurst(Math.min(20, 4 + Math.round(choice.odlotDelta / 3)));
+                    odlot += choice.odlotDelta;
+                    currentStage = choice.next;
+                    updateUI();
+                };
+                actionBox.appendChild(btn);
+            });
+        }
+
+        // === Efekty wizualne: konfetti ===
+        const confettiEmojis = ["⛪", "🕊️", "✝️", "📿", "👑", "🙏", "🕯️", "✨"];
+        let confettiIntervalId = null;
+
+        function spawnConfettiBurst(count) {
+            const container = document.getElementById("confetti-container");
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement("span");
+                el.className = "confetti-piece";
+                el.innerText = confettiEmojis[Math.floor(Math.random() * confettiEmojis.length)];
+                el.style.left = Math.random() * 100 + "vw";
+                const duration = 1.6 + Math.random() * 1.4;
+                el.style.animationDuration = duration + "s";
+                el.style.fontSize = (1.2 + Math.random() * 1.4) + "rem";
+                container.appendChild(el);
+                setTimeout(() => el.remove(), duration * 1000 + 100);
+            }
+        }
+
+        // Przy bardzo wysokim odlocie konfetti leci samo, non-stop - im wyżej, tym gęściej
+        function manageConfettiRain(currentOdlot) {
+            if (currentOdlot >= 80) {
+                const intervalMs = currentOdlot >= 97 ? 90 : 180;
+                const perTick = currentOdlot >= 97 ? 5 : 3;
+                if (confettiIntervalId) clearInterval(confettiIntervalId);
+                confettiIntervalId = setInterval(() => spawnConfettiBurst(perTick), intervalMs);
+            } else if (confettiIntervalId) {
+                clearInterval(confettiIntervalId);
+                confettiIntervalId = null;
+            }
+        }
+
+        // === Biały dym jak przy ogłoszeniu "Habemus Papam" - leci przy odlocie na maksimum ===
+        let smokeIntervalId = null;
+        function spawnSmoke(count) {
+            const container = document.getElementById("confetti-container");
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement("div");
+                el.className = "smoke-piece";
+                el.style.left = Math.random() * 100 + "vw";
+                const duration = 3 + Math.random() * 2;
+                el.style.animationDuration = duration + "s";
+                container.appendChild(el);
+                setTimeout(() => el.remove(), duration * 1000 + 100);
+            }
+        }
+        function manageSmokeRain(currentOdlot) {
+            if (currentOdlot >= 97) {
+                if (!smokeIntervalId) smokeIntervalId = setInterval(() => spawnSmoke(2), 260);
+            } else if (smokeIntervalId) {
+                clearInterval(smokeIntervalId);
+                smokeIntervalId = null;
+            }
+        }
+
+        // === Toast informujący o zmianie pasma odlotu (po łacinie) ===
+        let lastBandLabel = null;
+        let toastTimeoutId = null;
+        function showTierToast(latinPhrase, cls) {
+            const toast = document.getElementById("tier-toast");
+            toast.innerText = "⛪ " + latinPhrase + " ⛪";
+            toast.className = `${cls} px-4 py-2 rounded-xl toast-play`;
+            // reset animacji przy szybkich zmianach
+            void toast.offsetWidth;
+            toast.classList.remove("toast-play");
+            void toast.offsetWidth;
+            toast.classList.add("toast-play");
+            if (toastTimeoutId) clearTimeout(toastTimeoutId);
+            toastTimeoutId = setTimeout(() => { toast.className = ""; toast.innerText = ""; }, 1800);
+        }
+
+        // === Krótki "sztych" organowy + uderzenie dzwonu grane przy każdym kliknięciu wyboru ===
+        function playBellChime(freq, volume) {
+            if (!audioCtx || isMuted) return;
+            // Typowe dla dzwonu, nieharmoniczne partiały
+            const partials = [1, 2.0, 2.76, 3.0, 4.18];
+            const partialGains = [1, 0.5, 0.35, 0.25, 0.15];
+            const startTime = audioCtx.currentTime;
+            partials.forEach((mult, idx) => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq * mult, startTime);
+                const g = audioCtx.createGain();
+                const peak = volume * partialGains[idx];
+                g.gain.setValueAtTime(peak, startTime);
+                g.gain.exponentialRampToValueAtTime(0.001, startTime + 1.4);
+                osc.connect(g);
+                g.connect(masterGain);
+                osc.start(startTime);
+                osc.stop(startTime + 1.5);
+            });
+        }
+        function playChoiceStab(isPositive) {
+            if (!audioCtx || isMuted) return;
+            const baseFreq = isPositive ? 523.25 : 349.23; // jaśniejszy akord przy zysku, ciemniejszy przy stracie
+            playOrganPipe(baseFreq, 0.35, 0.1);
+            playOrganPipe(baseFreq * 1.25, 0.35, 0.07);
+            playOrganPipe(baseFreq * 1.5, 0.35, 0.06);
+            if (isPositive) playBellChime(659.25, 0.05); // dzwon kościelny przy odlotowym wyborze
+        }
+    </script>
+</body>
+</html>
